@@ -1302,9 +1302,9 @@
       overflow: auto;
       padding: 14px;
       border-radius: 14px;
-      background: #1e293b;
-      border: 1px solid #475569;
-      box-shadow: 0 24px 70px rgba(0,0,0,.45);
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 24px 70px rgba(15,23,42,.28);
     }
     .booking-stages-popup-head {
       display: flex;
@@ -1313,16 +1313,16 @@
       gap: 12px;
       margin-bottom: 14px;
     }
-    .booking-stages-popup-head h3 { margin: 0 0 4px; color: #f8fafc; font-size: 20px; }
-    .booking-stages-popup-date { color: #94a3b8; font-size: 12px; }
+    .booking-stages-popup-head h3 { margin: 0 0 4px; color: #0f172a; font-size: 20px; }
+    .booking-stages-popup-date { color: #64748b; font-size: 12px; }
     .booking-stages-popup-close {
       flex: 0 0 auto;
       width: 34px;
       height: 34px;
       padding: 0;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #0f172a;
       border-radius: 8px;
     }
     .booking-stages-popup-kpis {
@@ -1334,18 +1334,18 @@
     .booking-stages-popup-kpi {
       padding: 12px;
       border-radius: 10px;
-      background: #0f172a;
-      border: 1px solid #334155;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
     }
-    .booking-stages-popup-kpi span { display: block; color: #94a3b8; font-size: 12px; }
+    .booking-stages-popup-kpi span { display: block; color: #475569; font-size: 12px; }
     .booking-stages-popup-kpi strong { display: block; margin-top: 3px; font-size: 23px; }
-    .booking-stages-popup-table-wrap { overflow: auto; border: 1px solid #334155; border-radius: 9px; }
+    .booking-stages-popup-table-wrap { overflow: auto; border: 1px solid #cbd5e1; border-radius: 9px; }
     .booking-stages-popup-table { width: 100%; border-collapse: collapse; min-width: 560px; }
-    .booking-stages-popup-table th, .booking-stages-popup-table td { padding: 5px 9px; border-bottom: 1px solid #334155; text-align: center; line-height: 1.2; }
+    .booking-stages-popup-table th, .booking-stages-popup-table td { padding: 5px 9px; border-bottom: 1px solid #e2e8f0; text-align: center; line-height: 1.2; color: #1e293b; }
     .booking-stages-popup-table { font-size: 13px; }
-    .booking-stages-popup-table th { position: sticky; top: 0; background: #0f172a; color: #e2e8f0; }
+    .booking-stages-popup-table th { position: sticky; top: 0; background: #f1f5f9; color: #0f172a; }
     .booking-stages-popup-table th:first-child, .booking-stages-popup-table td:first-child { text-align: left; }
-    .booking-stages-popup-table tfoot td { font-weight: 800; background: rgba(249,115,22,.12); }
+    .booking-stages-popup-table tfoot td, .booking-stages-popup-table .subtotal-row td { font-weight: 800; background: #fff7ed; }
     .booking-stages-popup-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
     .booking-stages-popup-copy {
       border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer;
@@ -4942,7 +4942,7 @@ let endIso = "";
     try {
       const canvas = await html2canvas(clone, {
         scale: 2,
-        backgroundColor: "#1e293b",
+        backgroundColor: "#ffffff",
         windowWidth: Math.max(window.innerWidth, captureWidth + 40)
       });
       const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
@@ -10902,7 +10902,7 @@ let endIso = "";
   }
 
   // เวอร์ชันกลาง: ทุกหน้าเว็บที่เปิดค้างไว้จะตรวจเวอร์ชันล่าสุดและเปลี่ยนไปใช้ URL ใหม่เอง
-  const SITE_BUILD_VERSION = "2026-12-01.6";
+  const SITE_BUILD_VERSION = "2026-12-01.7";
   let siteUpdateNavigationStarted_ = false;
 
   function useCanonicalSiteUrl_() {
