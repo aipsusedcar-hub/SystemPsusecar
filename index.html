@@ -1297,10 +1297,10 @@
     }
     .bd-popup-overlay.active { display: flex; }
     .booking-stages-popup-shell {
-      width: min(1050px, 96vw);
-      max-height: 92vh;
+      width: min(1200px, 98vw);
+      max-height: 98vh;
       overflow: auto;
-      padding: 18px;
+      padding: 14px;
       border-radius: 14px;
       background: #1e293b;
       border: 1px solid #475569;
@@ -1341,7 +1341,8 @@
     .booking-stages-popup-kpi strong { display: block; margin-top: 3px; font-size: 23px; }
     .booking-stages-popup-table-wrap { overflow: auto; border: 1px solid #334155; border-radius: 9px; }
     .booking-stages-popup-table { width: 100%; border-collapse: collapse; min-width: 560px; }
-    .booking-stages-popup-table th, .booking-stages-popup-table td { padding: 9px 11px; border-bottom: 1px solid #334155; text-align: center; }
+    .booking-stages-popup-table th, .booking-stages-popup-table td { padding: 5px 9px; border-bottom: 1px solid #334155; text-align: center; line-height: 1.2; }
+    .booking-stages-popup-table { font-size: 13px; }
     .booking-stages-popup-table th { position: sticky; top: 0; background: #0f172a; color: #e2e8f0; }
     .booking-stages-popup-table th:first-child, .booking-stages-popup-table td:first-child { text-align: left; }
     .booking-stages-popup-table tfoot td { font-weight: 800; background: rgba(249,115,22,.12); }
@@ -10840,7 +10841,7 @@ let endIso = "";
   }
 
   // เวอร์ชันกลาง: ทุกหน้าเว็บที่เปิดค้างไว้จะตรวจเวอร์ชันล่าสุดและเปลี่ยนไปใช้ URL ใหม่เอง
-  const SITE_BUILD_VERSION = "2026-12-01.3";
+  const SITE_BUILD_VERSION = "2026-12-01.4";
   let siteUpdateNavigationStarted_ = false;
 
   function useCanonicalSiteUrl_() {
