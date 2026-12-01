@@ -2085,6 +2085,7 @@ function auditPopupFlow(step, data){
       <button class="tab-btn" onclick="switchTab('adminAnalysisTab')">📊 วิเคราะห์แอดมิน</button>
       <!-- 🚗 แท็บ: ยอดปล่อย / จอง -->
       <button class="tab-btn" onclick="switchTab('bookingDeliveryTab')">🚗 ยอดปล่อย / จอง</button>
+      <button class="tab-btn" onclick="switchTab('bookingStagesTab')">📋 จอง / เซ็นต์ / อนุมัติ / ปล่อย</button>
       <button class="tab-btn" onclick="switchTab('importBookingDeliveryTab')">📥 นำเข้าข้อมูล จอง / ปล่อย</button>
       <button class="tab-btn" id="tabBtnNight" onclick="switchTab('nightMessageTab')">🌙 ข้อความกลางคืน</button>
       <button class="tab-btn" onclick="switchTab('gidManagerTab')">⚙️ จัดการ GID รายเดือน</button>
@@ -2379,6 +2380,51 @@ function auditPopupFlow(step, data){
         </div>
         <span id="detailCountBadge" style="display:none;">พบ 0 รายการ</span>
         <table style="display:none;"><tbody id="bookingDeliveryDetailTbody"></tbody></table>
+      </div>
+
+      <!-- 📋 แท็บสรุปสถานะ จอง / เซ็นต์ / อนุมัติ / ปล่อย -->
+      <div id="bookingStagesTab" class="tab-content">
+        <div style="background:#0f172a;padding:16px;border-radius:12px;border:1px solid var(--border-color);margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h3 style="margin:0 0 5px;color:var(--text-main);font-size:16px;">📋 สรุป จอง / เซ็นต์ / อนุมัติ / ปล่อย</h3>
+              <div style="font-size:12px;color:var(--text-muted);">กรองข้อมูลเพจบริษัทจาก Master ชุดล่าสุด</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label for="bookingStagesStartDate" style="font-size:12px;color:var(--text-muted);font-weight:700;">จาก</label>
+              <input type="date" id="bookingStagesStartDate" lang="th" onchange="renderBookingStagesTab()" style="min-width:145px;padding:7px 9px;font-weight:700;color:#38bdf8;">
+              <label for="bookingStagesEndDate" style="font-size:12px;color:var(--text-muted);font-weight:700;">ถึง</label>
+              <input type="date" id="bookingStagesEndDate" lang="th" onchange="renderBookingStagesTab()" style="min-width:145px;padding:7px 9px;font-weight:700;color:#38bdf8;">
+              <label for="bookingStagesCommissionMonth" style="font-size:12px;color:var(--text-muted);font-weight:700;">เดือนคอมปล่อย</label>
+              <select id="bookingStagesCommissionMonth" onchange="renderBookingStagesTab()" style="min-width:130px;padding:7px 9px;font-weight:700;color:#34d399;background:#0f172a;border:1px solid var(--border-color);border-radius:7px;"></select>
+              <button type="button" class="bd-popup-open-btn" onclick="renderBookingStagesTab(true)">🔄 รีเฟรช</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
+          <div class="kpi-card"><span class="kpi-card-title">📝 จอง</span><span class="kpi-card-value" id="bookingStagesBookingTotal" style="color:#38bdf8;">— คัน</span></div>
+          <div class="kpi-card"><span class="kpi-card-title">✍️ เซ็นต์</span><span class="kpi-card-value" id="bookingStagesSignedTotal" style="color:#a78bfa;">— คัน</span></div>
+          <div class="kpi-card"><span class="kpi-card-title">✅ อนุมัติ</span><span class="kpi-card-value" id="bookingStagesApprovedTotal" style="color:#fbbf24;">— คัน</span></div>
+          <div class="kpi-card"><span class="kpi-card-title">🔑 ปล่อย</span><span class="kpi-card-value" id="bookingStagesDeliveryTotal" style="color:#34d399;">— คัน</span></div>
+        </div>
+
+        <div id="bookingStagesDateLabel" style="font-size:12px;color:var(--text-muted);margin:0 0 10px;"></div>
+        <div class="table-responsive" style="margin-bottom:16px;">
+          <table class="styled-report-table">
+            <thead><tr>
+              <th style="width:50px;">ลำดับ</th><th>ทีม / สาขา</th>
+              <th style="text-align:center;min-width:110px;">จอง</th>
+              <th style="text-align:center;min-width:110px;">เซ็นต์</th>
+              <th style="text-align:center;min-width:110px;">อนุมัติ</th>
+              <th style="text-align:center;min-width:110px;">ปล่อย</th>
+            </tr></thead>
+            <tbody id="bookingStagesSummaryBody"><tr><td class="empty-row" colspan="6">กำลังโหลดข้อมูล Master...</td></tr></tbody>
+          </table>
+        </div>
+        <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:10px;padding:12px 14px;color:var(--text-muted);font-size:12px;line-height:1.6;">
+          ℹ️ จอง / เซ็นต์ / อนุมัติ นับจากวันที่ของสถานะนั้นในช่วงวันที่เลือก ส่วนปล่อยนับจากเดือนคอมและต้องมีวันที่ปล่อย • ทุกยอดจำกัดแหล่งที่มาเป็นเพจบริษัท
+        </div>
       </div>
 
 
@@ -3747,6 +3793,10 @@ let endIso = "";
   let bookingDeliveryMasterSummaryKey = "";
   let bookingDeliveryMasterSummaryPromise = null;
   let bookingDeliveryMasterSummaryPromiseKey = "";
+  let bookingStagesSummary = null;
+  let bookingStagesSummaryKey = "";
+  let bookingStagesSummaryPromise = null;
+  let bookingStagesSummaryPromiseKey = "";
   // ป้องกันผลตอบกลับที่โหลดช้ากว่านำตัวกรองเก่ากลับมาทับค่าที่ผู้ใช้เพิ่งเลือก
   let bookingDeliveryFiltersTouched = false;
 
@@ -4536,6 +4586,169 @@ let endIso = "";
       document.getElementById("commissionMonthSelect")?.value || "",
       document.getElementById("bookingSourceMode")?.value || "all"
     ].join("|");
+  }
+
+  function syncBookingStagesCommissionOptions_() {
+    const target = document.getElementById("bookingStagesCommissionMonth");
+    const source = document.getElementById("commissionMonthSelect");
+    if (!target) return;
+    const current = target.value;
+    const options = Array.from(source?.options || []).filter(option => option.value);
+    if (!options.length) {
+      const today = getLocalTodayIso_();
+      const month = today.slice(0, 7);
+      target.innerHTML = `<option value="${month}">${month}</option>`;
+      return;
+    }
+    target.innerHTML = options.map(option =>
+      `<option value="${escapeImportHtml(option.value)}">${escapeImportHtml(option.textContent || option.value)}</option>`
+    ).join("");
+    const mainValue = source?.value || "";
+    target.value = options.some(option => option.value === current) ? current : mainValue;
+    if (!target.value && options.length) target.value = options[0].value;
+  }
+
+  function initBookingStagesFilters_() {
+    const start = document.getElementById("bookingStagesStartDate");
+    const end = document.getElementById("bookingStagesEndDate");
+    if (start && end && (!start.value || !end.value)) {
+      const today = getLocalTodayIso_();
+      if (!start.value) start.value = `${today.slice(0, 7)}-01`;
+      if (!end.value) end.value = today;
+    }
+    syncBookingStagesCommissionOptions_();
+  }
+
+  function renderBookingStagesTab(force = false) {
+    initBookingStagesFilters_();
+    const start = document.getElementById("bookingStagesStartDate")?.value || "";
+    const end = document.getElementById("bookingStagesEndDate")?.value || "";
+    const commissionMonth = document.getElementById("bookingStagesCommissionMonth")?.value || "";
+    const body = document.getElementById("bookingStagesSummaryBody");
+    if (!body) return;
+    if (start && end && start > end) {
+      body.innerHTML = '<tr><td class="empty-row" colspan="6" style="color:var(--danger);">✖ ช่วงวันที่ไม่ถูกต้อง</td></tr>';
+      return;
+    }
+    const key = [start, end, commissionMonth].join("|");
+    const dateLabel = document.getElementById("bookingStagesDateLabel");
+    if (dateLabel) {
+      dateLabel.textContent = `ช่วงวันที่ ${formatDisplayDateTH(start)} – ${formatDisplayDateTH(end)} • เดือนคอมปล่อย ${commissionMonth || "-"}`;
+    }
+
+    if (force) {
+      bookingStagesSummary = null;
+      bookingStagesSummaryKey = "";
+    }
+    if (!start || !end || !commissionMonth) {
+      body.innerHTML = '<tr><td class="empty-row" colspan="6">เลือกช่วงวันที่และเดือนคอมก่อน</td></tr>';
+      return;
+    }
+    if (bookingStagesSummary && bookingStagesSummaryKey === key) {
+      renderBookingStagesSummary_(bookingStagesSummary);
+      return;
+    }
+    body.innerHTML = '<tr><td class="empty-row" colspan="6">⏳ กำลังอ่านสถานะทั้ง 4 ขั้นจาก Master...</td></tr>';
+    if (bookingStagesSummaryPromise && bookingStagesSummaryPromiseKey === key) return;
+    void fetchBookingStagesSummary_(key, { start, end, commissionMonth });
+  }
+
+  async function fetchBookingStagesSummary_(key, filters) {
+    const token = sessionStorage.getItem("ps_auth_token") || "";
+    if (!token) {
+      const body = document.getElementById("bookingStagesSummaryBody");
+      if (body) body.innerHTML = '<tr><td class="empty-row" colspan="6" style="color:var(--danger);">✖ กรุณาเข้าสู่ระบบใหม่เพื่ออ่าน Master</td></tr>';
+      return;
+    }
+    const request = (async () => {
+      try {
+        const res = await fetch(BOOKING_IMPORT_GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "getBookingDeliveryMasterSummary",
+            token,
+            bookingMode: "range",
+            bookingStartDate: filters.start,
+            bookingEndDate: filters.end,
+            commissionMonth: filters.commissionMonth
+          }),
+          redirect: "follow",
+          cache: "no-store",
+          referrerPolicy: "no-referrer"
+        });
+        const raw = await res.text();
+        let data;
+        try { data = JSON.parse(raw); } catch (_) { throw new Error("Backend ไม่ได้ส่ง JSON กลับมา"); }
+        if (!res.ok || !data?.success || !data?.summary) throw new Error(data?.message || `HTTP ${res.status}`);
+        const currentKey = [
+          document.getElementById("bookingStagesStartDate")?.value || "",
+          document.getElementById("bookingStagesEndDate")?.value || "",
+          document.getElementById("bookingStagesCommissionMonth")?.value || ""
+        ].join("|");
+        if (currentKey !== key) return null;
+        bookingStagesSummary = data.summary;
+        bookingStagesSummaryKey = key;
+        renderBookingStagesSummary_(data.summary);
+        return data.summary;
+      } catch (error) {
+        console.error("Booking stages Master summary load error:", error);
+        if (bookingStagesSummaryKey === key || !bookingStagesSummary) {
+          const body = document.getElementById("bookingStagesSummaryBody");
+          if (body) body.innerHTML = `<tr><td class="empty-row" colspan="6" style="color:var(--danger);">✖ ${escapeImportHtml(error.message || "โหลดข้อมูลไม่สำเร็จ")}</td></tr>`;
+        }
+        return null;
+      } finally {
+        if (bookingStagesSummaryPromiseKey === key) {
+          bookingStagesSummaryPromise = null;
+          bookingStagesSummaryPromiseKey = "";
+        }
+      }
+    })();
+    bookingStagesSummaryPromise = request;
+    bookingStagesSummaryPromiseKey = key;
+    return request;
+  }
+
+  function renderBookingStagesSummary_(summary) {
+    const body = document.getElementById("bookingStagesSummaryBody");
+    if (!body) return;
+    const teams = Array.isArray(summary?.teams) ? summary.teams : [];
+    const fields = ["booking", "signed", "approved", "delivery"];
+    const totals = Object.fromEntries(fields.map(field => [field, 0]));
+    if (!teams.length) {
+      body.innerHTML = '<tr><td class="empty-row" colspan="6">ไม่พบข้อมูลในช่วงที่เลือก</td></tr>';
+    } else {
+      body.innerHTML = teams.map((team, index) => {
+        const values = fields.map(field => Math.max(0, Number(team?.[field]) || 0));
+        values.forEach((value, i) => { totals[fields[i]] += value; });
+        return `<tr>
+          <td style="text-align:center;color:var(--text-muted);">${index + 1}</td>
+          <td><strong>${escapeImportHtml(team?.name || "ไม่ระบุทีม")}</strong></td>
+          <td style="text-align:center;color:#38bdf8;font-weight:700;">${values[0].toLocaleString()}</td>
+          <td style="text-align:center;color:#a78bfa;font-weight:700;">${values[1].toLocaleString()}</td>
+          <td style="text-align:center;color:#fbbf24;font-weight:700;">${values[2].toLocaleString()}</td>
+          <td style="text-align:center;color:#34d399;font-weight:700;">${values[3].toLocaleString()}</td>
+        </tr>`;
+      }).join("") + `<tr class="subtotal-row" style="border-top:2px solid var(--primary);">
+        <td colspan="2" style="text-align:right;font-weight:800;">รวมทั้งหมด</td>
+        <td style="text-align:center;color:#38bdf8;font-weight:800;">${totals.booking.toLocaleString()}</td>
+        <td style="text-align:center;color:#a78bfa;font-weight:800;">${totals.signed.toLocaleString()}</td>
+        <td style="text-align:center;color:#fbbf24;font-weight:800;">${totals.approved.toLocaleString()}</td>
+        <td style="text-align:center;color:#34d399;font-weight:800;">${totals.delivery.toLocaleString()}</td>
+      </tr>`;
+    }
+    const labelValues = {
+      booking: totals.booking,
+      signed: totals.signed,
+      approved: totals.approved,
+      delivery: totals.delivery
+    };
+    ["Booking", "Signed", "Approved", "Delivery"].forEach((name, index) => {
+      const key = fields[index];
+      const el = document.getElementById(`bookingStages${name}Total`);
+      if (el) el.textContent = `${(labelValues[key] || 0).toLocaleString()} คัน`;
+    });
   }
 
   function renderBookingDeliveryTab() {
@@ -7646,15 +7859,26 @@ let endIso = "";
         invalidateBookingDeliveryData();
         renderBookingDeliveryTab();
         void fetchBookingDeliveryData({ force: true });
+      } else if (tabId === "bookingStagesTab") {
+        document.querySelectorAll(".tab-btn")[6].classList.add("active");
+        document.getElementById("bookingStagesTab").classList.add("active");
+        if (mainToolbar) mainToolbar.style.display = "none";
+        if (statusBar) statusBar.style.display = "none";
+        filterSpan.style.display = "none";
+        initBookingStagesFilters_();
+        void fetchBookingDeliveryData({ preserveRenderedData: true }).then(() => {
+          syncBookingStagesCommissionOptions_();
+          renderBookingStagesTab();
+        });
       } else if (tabId === "topSalesTab") {
-        document.querySelectorAll(".tab-btn")[10].classList.add("active");
+        document.querySelectorAll(".tab-btn")[11].classList.add("active");
         document.getElementById("topSalesTab").classList.add("active");
         if (mainToolbar) mainToolbar.style.display = "flex";
         if (statusBar) statusBar.style.display = "flex";
         filterSpan.style.display = "none";
         void refreshTopSalesTab_();
       } else if (tabId === "tiktokTab") {
-        document.querySelectorAll(".tab-btn")[11].classList.add("active");
+        document.querySelectorAll(".tab-btn")[12].classList.add("active");
         document.getElementById("tiktokTab").classList.add("active");
         // TikTok ใช้ข้อมูลที่อัปโหลดเอง จึงไม่ต้องแสดงตัวกรองข้อมูลชีทรายเดือน
         if (mainToolbar) mainToolbar.style.display = "none";
@@ -7663,14 +7887,14 @@ let endIso = "";
         initTikTokTab_();
         renderTikTokTab_();
       } else if (tabId === "importBookingDeliveryTab") {
-        document.querySelectorAll(".tab-btn")[6].classList.add("active");
+        document.querySelectorAll(".tab-btn")[7].classList.add("active");
         document.getElementById("importBookingDeliveryTab").classList.add("active");
         if (mainToolbar) mainToolbar.style.display = "none";
         if (statusBar) statusBar.style.display = "none";
         filterSpan.style.display = "none";
         loadBookingDeliveryImportHistory();
       } else if (tabId === "nightMessageTab") {
-        document.querySelectorAll(".tab-btn")[7].classList.add("active");
+        document.querySelectorAll(".tab-btn")[8].classList.add("active");
         document.getElementById("nightMessageTab").classList.add("active");
         if (mainToolbar) mainToolbar.style.display = "flex";
         if (statusBar) statusBar.style.display = "flex";
@@ -7678,7 +7902,7 @@ let endIso = "";
         updateProgress(100, `🌙 โหมดข้อความกลางคืน ประจำเดือน ${monthText}`);
         renderNightMessageTable();
       } else if (tabId === "gidManagerTab") {
-        document.querySelectorAll(".tab-btn")[8].classList.add("active");
+        document.querySelectorAll(".tab-btn")[9].classList.add("active");
         document.getElementById("gidManagerTab").classList.add("active");
         if (mainToolbar) mainToolbar.style.display = "none";
         if (statusBar) statusBar.style.display = "flex";
@@ -7690,7 +7914,7 @@ let endIso = "";
         // ลด false fail / request ซ้ำ / การเขียนทับสถานะสีเขียว
         renderGidManagerTable();
       } else if (tabId === "monthlyChartTab") {
-        document.querySelectorAll(".tab-btn")[9].classList.add("active");
+        document.querySelectorAll(".tab-btn")[10].classList.add("active");
         document.getElementById("monthlyChartTab").classList.add("active");
         if (mainToolbar) mainToolbar.style.display = "none";
         if (statusBar) statusBar.style.display = "none";
@@ -10457,7 +10681,7 @@ let endIso = "";
   }
 
   // เวอร์ชันกลาง: ทุกหน้าเว็บที่เปิดค้างไว้จะตรวจเวอร์ชันล่าสุดและเปลี่ยนไปใช้ URL ใหม่เอง
-  const SITE_BUILD_VERSION = "2026-11-12.3";
+  const SITE_BUILD_VERSION = "2026-12-01.1";
   let siteUpdateNavigationStarted_ = false;
 
   function useCanonicalSiteUrl_() {
