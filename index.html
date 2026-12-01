@@ -1993,6 +1993,22 @@
     *::-webkit-scrollbar-thumb { background: #526178; border: 2px solid #111827; border-radius: 999px; }
     *::-webkit-scrollbar-thumb:hover { background: #687990; }
 
+    /* Keep the booking stages summary white even when the app's dark table theme is applied. */
+    #bookingStagesPopup .booking-stages-popup-shell { background: #fff !important; color: #1e293b !important; border-color: #cbd5e1 !important; }
+    #bookingStagesPopup .booking-stages-popup-head h3 { color: #0f172a !important; }
+    #bookingStagesPopup .booking-stages-popup-date,
+    #bookingStagesPopup .booking-stages-popup-kpi span { color: #64748b !important; }
+    #bookingStagesPopup .booking-stages-popup-close { background: #f1f5f9 !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+    #bookingStagesPopup .booking-stages-popup-kpi { background: #f8fafc !important; border-color: #e2e8f0 !important; }
+    #bookingStagesPopup .booking-stages-popup-table-wrap { border-color: #cbd5e1 !important; }
+    #bookingStagesPopup .booking-stages-popup-table th { background: #f1f5f9 !important; color: #0f172a !important; }
+    #bookingStagesPopup .booking-stages-popup-table tbody td { background: #fff !important; color: #1e293b !important; border-color: #e2e8f0 !important; }
+    #bookingStagesPopup .booking-stages-popup-table tbody tr.subtotal-row td { background: #fff7ed !important; }
+    #bookingStagesPopup .booking-stages-popup-table tbody td[style*="#38bdf8"] { color: #0284c7 !important; }
+    #bookingStagesPopup .booking-stages-popup-table tbody td[style*="#a78bfa"] { color: #7c3aed !important; }
+    #bookingStagesPopup .booking-stages-popup-table tbody td[style*="#fbbf24"] { color: #b45309 !important; }
+    #bookingStagesPopup .booking-stages-popup-table tbody td[style*="#34d399"] { color: #059669 !important; }
+
     @media (max-width: 767px) {
       body { padding: 8px; }
       .container { padding: 13px; border-radius: 18px; }
@@ -10902,7 +10918,7 @@ let endIso = "";
   }
 
   // เวอร์ชันกลาง: ทุกหน้าเว็บที่เปิดค้างไว้จะตรวจเวอร์ชันล่าสุดและเปลี่ยนไปใช้ URL ใหม่เอง
-  const SITE_BUILD_VERSION = "2026-12-01.7";
+  const SITE_BUILD_VERSION = "2026-12-01.8";
   let siteUpdateNavigationStarted_ = false;
 
   function useCanonicalSiteUrl_() {
