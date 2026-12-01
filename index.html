@@ -1296,6 +1296,60 @@
       padding: 18px;
     }
     .bd-popup-overlay.active { display: flex; }
+    .booking-stages-popup-shell {
+      width: min(1050px, 96vw);
+      max-height: 92vh;
+      overflow: auto;
+      padding: 18px;
+      border-radius: 14px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      box-shadow: 0 24px 70px rgba(0,0,0,.45);
+    }
+    .booking-stages-popup-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .booking-stages-popup-head h3 { margin: 0 0 4px; color: #f8fafc; font-size: 20px; }
+    .booking-stages-popup-date { color: #94a3b8; font-size: 12px; }
+    .booking-stages-popup-close {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+    }
+    .booking-stages-popup-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .booking-stages-popup-kpi {
+      padding: 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+    }
+    .booking-stages-popup-kpi span { display: block; color: #94a3b8; font-size: 12px; }
+    .booking-stages-popup-kpi strong { display: block; margin-top: 3px; font-size: 23px; }
+    .booking-stages-popup-table-wrap { overflow: auto; border: 1px solid #334155; border-radius: 9px; }
+    .booking-stages-popup-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    .booking-stages-popup-table th, .booking-stages-popup-table td { padding: 9px 11px; border-bottom: 1px solid #334155; text-align: center; }
+    .booking-stages-popup-table th { position: sticky; top: 0; background: #0f172a; color: #e2e8f0; }
+    .booking-stages-popup-table th:first-child, .booking-stages-popup-table td:first-child { text-align: left; }
+    .booking-stages-popup-table tfoot td { font-weight: 800; background: rgba(249,115,22,.12); }
+    @media (max-width: 600px) {
+      .booking-stages-popup-shell { padding: 12px; }
+      .booking-stages-popup-head h3 { font-size: 16px; }
+      .booking-stages-popup-kpis { grid-template-columns: repeat(2, minmax(110px, 1fr)); }
+    }
     .bd-popup-shell {
       width: min(1240px, 97vw);
       max-height: none;
@@ -2397,6 +2451,7 @@ function auditPopupFlow(step, data){
               <input type="date" id="bookingStagesEndDate" lang="th" onchange="renderBookingStagesTab()" style="min-width:145px;padding:7px 9px;font-weight:700;color:#38bdf8;">
               <label for="bookingStagesCommissionMonth" style="font-size:12px;color:var(--text-muted);font-weight:700;">เดือนคอมปล่อย</label>
               <select id="bookingStagesCommissionMonth" onchange="renderBookingStagesTab()" style="min-width:130px;padding:7px 9px;font-weight:700;color:#34d399;background:#0f172a;border:1px solid var(--border-color);border-radius:7px;"></select>
+              <button type="button" class="bd-popup-open-btn" onclick="openBookingStagesPopup()">🧾 สรุปยอด</button>
               <button type="button" class="bd-popup-open-btn" onclick="renderBookingStagesTab(true)">🔄 รีเฟรช</button>
             </div>
           </div>
@@ -2424,6 +2479,25 @@ function auditPopupFlow(step, data){
         </div>
         <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:10px;padding:12px 14px;color:var(--text-muted);font-size:12px;line-height:1.6;">
           ℹ️ จอง / เซ็นต์ / อนุมัติ นับจากวันที่ของสถานะนั้นในช่วงวันที่เลือก ส่วนปล่อยนับจากเดือนคอมและต้องมีวันที่ปล่อย • ทุกยอดจำกัดแหล่งที่มาเป็นเพจบริษัท
+        </div>
+      </div>
+
+      <div id="bookingStagesPopup" class="bd-popup-overlay" onclick="handleBookingStagesPopupBackdrop(event)" aria-hidden="true">
+        <div class="booking-stages-popup-shell" role="dialog" aria-modal="true" aria-labelledby="bookingStagesPopupTitle">
+          <div class="booking-stages-popup-head">
+            <div>
+              <h3 id="bookingStagesPopupTitle">📋 สรุปยอด จอง / เซ็นต์ / อนุมัติ / ปล่อย</h3>
+              <div id="bookingStagesPopupDate" class="booking-stages-popup-date">กำลังอ่านตัวกรอง...</div>
+            </div>
+            <button type="button" class="booking-stages-popup-close" onclick="closeBookingStagesPopup()" aria-label="ปิด popup">✕</button>
+          </div>
+          <div id="bookingStagesPopupKpis" class="booking-stages-popup-kpis"></div>
+          <div class="booking-stages-popup-table-wrap">
+            <table class="booking-stages-popup-table">
+              <thead><tr><th>ทีม / สาขา</th><th>จอง</th><th>เซ็นต์</th><th>อนุมัติ</th><th>ปล่อย</th></tr></thead>
+              <tbody id="bookingStagesPopupBody"><tr><td colspan="5">กำลังโหลดข้อมูล Master...</td></tr></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -4646,6 +4720,9 @@ let endIso = "";
     }
     if (bookingStagesSummary && bookingStagesSummaryKey === key) {
       renderBookingStagesSummary_(bookingStagesSummary);
+      if (document.getElementById("bookingStagesPopup")?.classList.contains("active")) {
+        renderBookingStagesPopup_(bookingStagesSummary);
+      }
       return;
     }
     body.innerHTML = '<tr><td class="empty-row" colspan="6">⏳ กำลังอ่านสถานะทั้ง 4 ขั้นจาก Master...</td></tr>';
@@ -4690,6 +4767,9 @@ let endIso = "";
         bookingStagesSummary = data.summary;
         bookingStagesSummaryKey = key;
         renderBookingStagesSummary_(data.summary);
+        if (document.getElementById("bookingStagesPopup")?.classList.contains("active")) {
+          renderBookingStagesPopup_(data.summary);
+        }
         return data.summary;
       } catch (error) {
         console.error("Booking stages Master summary load error:", error);
@@ -4749,6 +4829,76 @@ let endIso = "";
       const el = document.getElementById(`bookingStages${name}Total`);
       if (el) el.textContent = `${(labelValues[key] || 0).toLocaleString()} คัน`;
     });
+  }
+
+  function openBookingStagesPopup() {
+    const popup = document.getElementById("bookingStagesPopup");
+    if (!popup) return;
+    popup.classList.add("active");
+    popup.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    const start = document.getElementById("bookingStagesStartDate")?.value || "";
+    const end = document.getElementById("bookingStagesEndDate")?.value || "";
+    const month = document.getElementById("bookingStagesCommissionMonth")?.value || "";
+    const key = [start, end, month].join("|");
+    if (bookingStagesSummary && bookingStagesSummaryKey === key) {
+      renderBookingStagesPopup_(bookingStagesSummary);
+    } else {
+      const body = document.getElementById("bookingStagesPopupBody");
+      if (body) body.innerHTML = '<tr><td colspan="5">⏳ กำลังอ่านข้อมูล Master...</td></tr>';
+      const totals = document.getElementById("bookingStagesPopupKpis");
+      if (totals) totals.innerHTML = '<div class="booking-stages-popup-kpi" style="grid-column:1/-1;">กำลังโหลดสรุปยอด...</div>';
+      renderBookingStagesTab();
+    }
+  }
+
+  function renderBookingStagesPopup_(summary) {
+    const start = document.getElementById("bookingStagesStartDate")?.value || "";
+    const end = document.getElementById("bookingStagesEndDate")?.value || "";
+    const month = document.getElementById("bookingStagesCommissionMonth")?.value || "-";
+    const date = document.getElementById("bookingStagesPopupDate");
+    if (date) date.textContent = `ช่วงวันที่ ${formatDisplayDateTH(start)} – ${formatDisplayDateTH(end)} • เดือนคอมปล่อย ${month}`;
+
+    const fields = [
+      { key: "booking", label: "📝 จอง", color: "#38bdf8" },
+      { key: "signed", label: "✍️ เซ็นต์", color: "#a78bfa" },
+      { key: "approved", label: "✅ อนุมัติ", color: "#fbbf24" },
+      { key: "delivery", label: "🔑 ปล่อย", color: "#34d399" }
+    ];
+    const teams = Array.isArray(summary?.teams) ? summary.teams : [];
+    const totals = Object.fromEntries(fields.map(field => [field.key, 0]));
+    teams.forEach(team => fields.forEach(field => {
+      totals[field.key] += Math.max(0, Number(team?.[field.key]) || 0);
+    }));
+    const kpis = document.getElementById("bookingStagesPopupKpis");
+    if (kpis) kpis.innerHTML = fields.map(field =>
+      `<div class="booking-stages-popup-kpi"><span>${field.label}</span><strong style="color:${field.color};">${totals[field.key].toLocaleString()} คัน</strong></div>`
+    ).join("");
+
+    const body = document.getElementById("bookingStagesPopupBody");
+    if (!body) return;
+    if (!teams.length) {
+      body.innerHTML = '<tr><td colspan="5">ไม่พบข้อมูลในช่วงที่เลือก</td></tr>';
+      return;
+    }
+    body.innerHTML = teams.map(team => `<tr>
+      <td><strong>${escapeImportHtml(team?.name || "ไม่ระบุทีม")}</strong></td>
+      ${fields.map(field => `<td style="color:${field.color};font-weight:700;">${Math.max(0, Number(team?.[field.key]) || 0).toLocaleString()}</td>`).join("")}
+    </tr>`).join("") + `<tr class="subtotal-row">
+      <td>รวมทั้งหมด</td>${fields.map(field => `<td style="color:${field.color};">${totals[field.key].toLocaleString()}</td>`).join("")}
+    </tr>`;
+  }
+
+  function closeBookingStagesPopup() {
+    const popup = document.getElementById("bookingStagesPopup");
+    if (!popup) return;
+    popup.classList.remove("active");
+    popup.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+
+  function handleBookingStagesPopupBackdrop(event) {
+    if (event?.target?.id === "bookingStagesPopup") closeBookingStagesPopup();
   }
 
   function renderBookingDeliveryTab() {
@@ -10681,7 +10831,7 @@ let endIso = "";
   }
 
   // เวอร์ชันกลาง: ทุกหน้าเว็บที่เปิดค้างไว้จะตรวจเวอร์ชันล่าสุดและเปลี่ยนไปใช้ URL ใหม่เอง
-  const SITE_BUILD_VERSION = "2026-12-01.1";
+  const SITE_BUILD_VERSION = "2026-12-01.2";
   let siteUpdateNavigationStarted_ = false;
 
   function useCanonicalSiteUrl_() {
