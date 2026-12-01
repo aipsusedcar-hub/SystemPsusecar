@@ -1346,6 +1346,12 @@
     .booking-stages-popup-table th { position: sticky; top: 0; background: #0f172a; color: #e2e8f0; }
     .booking-stages-popup-table th:first-child, .booking-stages-popup-table td:first-child { text-align: left; }
     .booking-stages-popup-table tfoot td { font-weight: 800; background: rgba(249,115,22,.12); }
+    .booking-stages-popup-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .booking-stages-popup-copy {
+      border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer;
+      background: #f97316; color: #fff; font-weight: 700;
+    }
+    .booking-stages-popup-copy:hover { background: #ea580c; }
     @media (max-width: 600px) {
       .booking-stages-popup-shell { padding: 12px; }
       .booking-stages-popup-head h3 { font-size: 16px; }
@@ -2498,6 +2504,9 @@ function auditPopupFlow(step, data){
               <thead><tr><th>ทีม / สาขา</th><th>จอง</th><th>เซ็นต์</th><th>อนุมัติ</th><th>ปล่อย</th></tr></thead>
               <tbody id="bookingStagesPopupBody"><tr><td colspan="5">กำลังโหลดข้อมูล Master...</td></tr></tbody>
             </table>
+          </div>
+          <div class="booking-stages-popup-actions">
+            <button type="button" class="booking-stages-popup-copy" onclick="captureBookingStagesPopupImage()">📋 คัดลอกรูปภาพ</button>
           </div>
         </div>
       </div>
@@ -4897,6 +4906,53 @@ let endIso = "";
     </tr>`).join("") + `<tr class="subtotal-row">
       <td>รวมทั้งหมด</td>${fields.map(field => `<td style="color:${field.color};">${totals[field.key].toLocaleString()}</td>`).join("")}
     </tr>`;
+  }
+
+  async function captureBookingStagesPopupImage() {
+    const source = document.querySelector("#bookingStagesPopup .booking-stages-popup-shell");
+    if (!source || typeof html2canvas !== "function") {
+      alert("ไม่สามารถเตรียมรูปภาพได้ กรุณาลองใหม่อีกครั้ง");
+      return;
+    }
+
+    const clone = source.cloneNode(true);
+    const captureWidth = Math.max(560, Math.round(source.getBoundingClientRect().width));
+    clone.style.position = "fixed";
+    clone.style.left = "-100000px";
+    clone.style.top = "0";
+    clone.style.width = `${captureWidth}px`;
+    clone.style.maxHeight = "none";
+    clone.style.height = "auto";
+    clone.style.overflow = "visible";
+    clone.style.transform = "none";
+    clone.querySelector(".booking-stages-popup-actions")?.remove();
+    clone.querySelector(".booking-stages-popup-close")?.remove();
+    const tableWrap = clone.querySelector(".booking-stages-popup-table-wrap");
+    if (tableWrap) tableWrap.style.overflow = "visible";
+    clone.querySelectorAll(".booking-stages-popup-table th").forEach(th => {
+      th.style.position = "static";
+    });
+    document.body.appendChild(clone);
+
+    try {
+      const canvas = await html2canvas(clone, {
+        scale: 2,
+        backgroundColor: "#1e293b",
+        windowWidth: Math.max(window.innerWidth, captureWidth + 40)
+      });
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      if (!blob || !navigator.clipboard || !window.ClipboardItem) {
+        alert("เบราว์เซอร์นี้ไม่รองรับการคัดลอกรูปภาพ");
+        return;
+      }
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      alert("📋 คัดลอกรูปภาพสรุปยอดสำเร็จ!");
+    } catch (error) {
+      console.error("captureBookingStagesPopupImage failed", error);
+      alert("คัดลอกรูปภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    } finally {
+      clone.remove();
+    }
   }
 
   function closeBookingStagesPopup() {
@@ -10841,7 +10897,7 @@ let endIso = "";
   }
 
   // เวอร์ชันกลาง: ทุกหน้าเว็บที่เปิดค้างไว้จะตรวจเวอร์ชันล่าสุดและเปลี่ยนไปใช้ URL ใหม่เอง
-  const SITE_BUILD_VERSION = "2026-12-01.4";
+  const SITE_BUILD_VERSION = "2026-12-01.5";
   let siteUpdateNavigationStarted_ = false;
 
   function useCanonicalSiteUrl_() {
