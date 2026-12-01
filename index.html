@@ -4667,11 +4667,20 @@ let endIso = "";
     const source = document.getElementById("commissionMonthSelect");
     if (!target) return;
     const current = target.value;
-    const options = Array.from(source?.options || []).filter(option => option.value);
+    const options = Array.from(source?.options || []).filter(option => /^\d{4}-\d{2}$/.test(option.value));
     if (!options.length) {
       const today = getLocalTodayIso_();
-      const month = today.slice(0, 7);
-      target.innerHTML = `<option value="${month}">${month}</option>`;
+      const fallbackMonths = [];
+      const anchor = new Date(`${today}T12:00:00`);
+      for (let offset = 0; offset < 36; offset++) {
+        const date = new Date(anchor.getFullYear(), anchor.getMonth() - offset, 1);
+        const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+        fallbackMonths.push(month);
+      }
+      target.innerHTML = fallbackMonths.map(month =>
+        `<option value="${month}">${escapeImportHtml(formatThaiMonthLabel(month))}</option>`
+      ).join("");
+      target.value = fallbackMonths.includes(current) ? current : fallbackMonths[0];
       return;
     }
     target.innerHTML = options.map(option =>
@@ -10831,7 +10840,7 @@ let endIso = "";
   }
 
   // เวอร์ชันกลาง: ทุกหน้าเว็บที่เปิดค้างไว้จะตรวจเวอร์ชันล่าสุดและเปลี่ยนไปใช้ URL ใหม่เอง
-  const SITE_BUILD_VERSION = "2026-12-01.2";
+  const SITE_BUILD_VERSION = "2026-12-01.3";
   let siteUpdateNavigationStarted_ = false;
 
   function useCanonicalSiteUrl_() {
