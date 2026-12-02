@@ -8783,7 +8783,7 @@ let endIso = "";
         updateProgress(currentPct, `📂 กำลังโหลดข้อมูลสาขา (${completedCount}/${totalBranches}): ${cfg.name}`);
         return { name: cfg.name, rows: [], cols: [] };
       }
-      const branchUrl = `https://docs.google.com/spreadsheets/d/${cfg.id}/gviz/tq?gid=${cfg.gid}`;
+      const branchUrl = `https://docs.google.com/spreadsheets/d/${cfg.id}/gviz/tq?gid=${cfg.gid}&headers=1`;
       const res = await fetchJsonp(branchUrl, `cb_branch_${idx}`);
       if (!res.ok) {
         branchDataErrors[cfg.name] = "อ่านชีทไม่สำเร็จ";
