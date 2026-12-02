@@ -6678,9 +6678,10 @@ let endIso = "";
   };
 
   // กรณีมีนบุรี: ตัวตรวจ GID เก่าคืน GID ของแท็บกรกฎาคมแทนแท็บ พ.ย.26
-  // GID นี้ตรวจแล้วว่ามีข้อมูลเดือนพฤศจิกายน 2026 จริง จึงกันไม่ให้การซิงก์สดเขียนทับค่าที่ถูกต้อง
+  // GID ของมีนบุรีบางเดือน endpoint ค้นหาแท็บคืนค่าไม่ตรง จึงล็อกเฉพาะ GID ที่ตรวจจากแท็บจริงแล้ว
   const MONTHLY_GID_OVERRIDES = {
-    nov26: { "มีนบุรี": "1391753655" }
+    nov26: { "มีนบุรี": "1391753655" },
+    dec26: { "มีนบุรี": "911489393" }
   };
 
   function normalizeSheetTitleForMatch_(value) {
@@ -10918,7 +10919,7 @@ let endIso = "";
   }
 
   // เวอร์ชันกลาง: ทุกหน้าเว็บที่เปิดค้างไว้จะตรวจเวอร์ชันล่าสุดและเปลี่ยนไปใช้ URL ใหม่เอง
-  const SITE_BUILD_VERSION = "2026-12-01.8";
+  const SITE_BUILD_VERSION = "2026-12-02.1";
   let siteUpdateNavigationStarted_ = false;
 
   function useCanonicalSiteUrl_() {
