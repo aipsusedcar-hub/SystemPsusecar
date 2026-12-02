@@ -6684,6 +6684,19 @@ let endIso = "";
     dec26: { "มีนบุรี": "911489393" }
   };
 
+  function applyMonthlyGidOverrides_(monthKey) {
+    const overrides = MONTHLY_GID_OVERRIDES[monthKey];
+    if (!overrides) return;
+    if (!MONTHLY_GID_DATABASE[monthKey]) {
+      MONTHLY_GID_DATABASE[monthKey] = { mainGid: "", branches: {} };
+    }
+    const db = MONTHLY_GID_DATABASE[monthKey];
+    if (!db.branches) db.branches = {};
+    Object.entries(overrides).forEach(([branchName, gid]) => {
+      if (BRANCH_IDS[branchName] && gid) db.branches[branchName] = String(gid).trim();
+    });
+  }
+
   function normalizeSheetTitleForMatch_(value) {
     return cleanText(value)
       .toLowerCase()
@@ -6847,6 +6860,7 @@ let endIso = "";
     if (!MONTHLY_GID_DATABASE[selectedMonth]) {
       MONTHLY_GID_DATABASE[selectedMonth] = { mainGid: "", branches: {} };
     }
+    applyMonthlyGidOverrides_(selectedMonth);
     const db = MONTHLY_GID_DATABASE[selectedMonth];
     GID_MANAGER_CONFIGS = [
       { name: "ชีทกลาง (ศูนย์รวม)", id: MAIN_SHEET_ID, gid: db.mainGid !== undefined ? db.mainGid : "", isMain: true }
@@ -6869,6 +6883,7 @@ let endIso = "";
       };
     }
 
+    applyMonthlyGidOverrides_(selectedMonth);
     const db = MONTHLY_GID_DATABASE[selectedMonth];
     CURRENT_CONFIGS = [
       { name: "ชีทกลาง (ศูนย์รวม)", id: MAIN_SHEET_ID, gid: db.mainGid !== undefined ? db.mainGid : "", isMain: true }
@@ -10919,7 +10934,7 @@ let endIso = "";
   }
 
   // เวอร์ชันกลาง: ทุกหน้าเว็บที่เปิดค้างไว้จะตรวจเวอร์ชันล่าสุดและเปลี่ยนไปใช้ URL ใหม่เอง
-  const SITE_BUILD_VERSION = "2026-12-02.1";
+  const SITE_BUILD_VERSION = "2026-12-02.2";
   let siteUpdateNavigationStarted_ = false;
 
   function useCanonicalSiteUrl_() {
