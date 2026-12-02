@@ -8373,7 +8373,8 @@ let endIso = "";
 
   function getBranchRowsInRange(branchName, startIso, endIso) {
     const rows = branchDataStore[branchName] || [];
-    const colMap = branchColumnMaps[branchName] || { dateIdx: 3, leadIdx: 4 };
+    const fallbackOffset = branchName === "มีนบุรี" ? 1 : 0;
+    const colMap = branchColumnMaps[branchName] || { dateIdx: 3 + fallbackOffset, leadIdx: 4 + fallbackOffset };
     let validRows = [];
 
     for (let i = 0; i < rows.length; i++) {
@@ -8649,7 +8650,7 @@ let endIso = "";
     });
   }
 
-  function detectColumnIndices(headers) {
+  function detectColumnIndices(headers, branchName = "") {
     let dateIdx = -1;
     let leadIdx = -1;
 
@@ -8663,8 +8664,10 @@ let endIso = "";
       }
     });
 
-    if (dateIdx === -1) dateIdx = 3;
-    if (leadIdx === -1) leadIdx = 4;
+    // มีนบุรีมีคอลัมน์ "รีเช็ค" แทรกก่อนวัน/เดือน/ปี ทำให้วันที่และเบอร์
+    // อยู่คอลัมน์ E/F แทน D/E เมื่อชีทไม่ส่งชื่อหัวคอลัมน์กลับมา
+    if (dateIdx === -1) dateIdx = branchName === "มีนบุรี" ? 4 : 3;
+    if (leadIdx === -1) leadIdx = branchName === "มีนบุรี" ? 5 : 4;
 
     return { dateIdx, leadIdx };
   }
@@ -8812,7 +8815,7 @@ let endIso = "";
       branchDataStore[res.name] = res.rows;
       const headers = res.cols.length > 0 ? res.cols : ["Col1", "Col2", "Col3", "Col4", "Col5", "Col6", "Col7"];
       branchHeadersStore[res.name] = headers;
-      branchColumnMaps[res.name] = detectColumnIndices(headers);
+      branchColumnMaps[res.name] = detectColumnIndices(headers, res.name);
     });
 
     const failedBranches = Object.keys(branchDataErrors);
@@ -8941,7 +8944,8 @@ let endIso = "";
 
   function getBranchValidRows(branchName, targetIso) {
     const rows = branchDataStore[branchName] || [];
-    const colMap = branchColumnMaps[branchName] || { dateIdx: 3, leadIdx: 4 };
+    const fallbackOffset = branchName === "มีนบุรี" ? 1 : 0;
+    const colMap = branchColumnMaps[branchName] || { dateIdx: 3 + fallbackOffset, leadIdx: 4 + fallbackOffset };
     let validRows = [];
 
     for (let i = 0; i < rows.length; i++) {
