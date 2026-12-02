@@ -7204,6 +7204,7 @@ let endIso = "";
   let branchColIndex = -1;
   let mainLeadColIndex = -1;
   let branchDataStore = {};
+  let branchDataErrors = {};
   let branchHeadersStore = {};
   let branchColumnMaps = {};
 
@@ -8624,7 +8625,9 @@ let endIso = "";
   function fetchJsonp(url, callbackName) {
     return new Promise((resolve) => {
       const script = document.createElement("script");
-      script.src = `${url}&tqx=responseHandler:${callbackName}`;
+      // Bypass a cached Gviz response so freshly added sheet rows are visible.
+      const separator = url.includes("?") ? "&" : "?";
+      script.src = `${url}${separator}tqx=responseHandler:${callbackName}&_=${Date.now()}`;
 
       window[callbackName] = function(json) {
         script.remove();
@@ -8763,6 +8766,7 @@ let endIso = "";
     populateBranchDropdown();
 
     const branchList = CURRENT_CONFIGS.filter(b => !b.isMain);
+    branchDataErrors = {};
     const totalBranches = branchList.length;
     let completedCount = 0;
 
@@ -8770,6 +8774,7 @@ let endIso = "";
 
     const branchPromises = branchList.map(async (cfg, idx) => {
       if (!cfg.gid) {
+        branchDataErrors[cfg.name] = "ไม่มี GID ของชีทเดือนนี้";
         completedCount++;
         let currentPct = 35 + Math.round((completedCount / totalBranches) * 55);
         updateProgress(currentPct, `📂 กำลังโหลดข้อมูลสาขา (${completedCount}/${totalBranches}): ${cfg.name}`);
@@ -8777,6 +8782,13 @@ let endIso = "";
       }
       const branchUrl = `https://docs.google.com/spreadsheets/d/${cfg.id}/gviz/tq?gid=${cfg.gid}`;
       const res = await fetchJsonp(branchUrl, `cb_branch_${idx}`);
+      if (!res.ok) {
+        branchDataErrors[cfg.name] = "อ่านชีทไม่สำเร็จ";
+        completedCount++;
+        let currentPct = 35 + Math.round((completedCount / totalBranches) * 55);
+        updateProgress(currentPct, `⚠️ อ่านชีทสาขาไม่สำเร็จ (${completedCount}/${totalBranches}): ${cfg.name}`);
+        return { name: cfg.name, rows: [], cols: [] };
+      }
       const rows = res.rows.map(r => {
         if (!r || !r.c) return [];
         return r.c.map(cell => {
@@ -8803,7 +8815,10 @@ let endIso = "";
       branchColumnMaps[res.name] = detectColumnIndices(headers);
     });
 
-    updateProgress(100, `✅ โหลดข้อมูลเดือน ${monthText} สำเร็จ`);
+    const failedBranches = Object.keys(branchDataErrors);
+    updateProgress(100, failedBranches.length
+      ? `⚠️ โหลดข้อมูลเดือน ${monthText} แล้ว แต่มี ${failedBranches.length} สาขาที่อ่านไม่ได้`
+      : `✅ โหลดข้อมูลเดือน ${monthText} สำเร็จ`);
 
     applyFilters();
   }
@@ -8979,7 +8994,9 @@ let endIso = "";
       const isMatch = centerCount === branchCount && centerCount > 0;
 
       let statusHtml = `<span class="badge-ok">ตรงกัน</span>`;
-      if (!cfg.gid) {
+      if (branchDataErrors[cfg.name]) {
+        statusHtml = `<span class="badge-mismatch" title="${escapeSecurityHtml(branchDataErrors[cfg.name])}">⚠ อ่านชีทไม่สำเร็จ</span>`;
+      } else if (!cfg.gid) {
         statusHtml = `<span style="color:#64748b;">ไม่มี GID</span>`;
       } else if (centerCount === 0 && branchCount === 0) {
         statusHtml = `<span style="color:#64748b;">ไม่มีข้อมูล</span>`;
