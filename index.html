@@ -2610,11 +2610,13 @@ function auditPopupFlow(step, data){
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <label for="topSalesCommissionMonth" style="font-size:12px;color:var(--text-muted);font-weight:700;">🏷️ เดือนคอม</label>
             <select id="topSalesCommissionMonth" onchange="refreshTopSalesTab_()" style="min-width:150px;padding:8px 10px;font-weight:700;color:#34d399;background:#0f172a;border:1px solid var(--border-color);border-radius:8px;"></select>
+            <label for="topSalesSourceFilter" style="font-size:12px;color:var(--text-muted);font-weight:700;">📣 ช่องทาง</label>
+            <select id="topSalesSourceFilter" onchange="refreshTopSalesTab_()" style="min-width:150px;padding:8px 10px;font-weight:700;color:#38bdf8;background:#0f172a;border:1px solid var(--border-color);border-radius:8px;"><option value="all">ทั้งหมด</option></select>
             <button class="btn-success" type="button" onclick="refreshTopSalesTab_()">🔄 รีเฟรชอันดับ</button>
           </div>
         </div>
         <div class="kpi-grid">
-          <div class="kpi-card"><span class="kpi-card-title">👤 เซลล์ที่มีผลงาน</span><span class="kpi-card-value" id="topSalesKpiCount">0</span><span style="font-size:11px;color:var(--text-muted);">นับเฉพาะเพจบริษัท</span></div>
+          <div class="kpi-card"><span class="kpi-card-title">👤 เซลล์ที่มีผลงาน</span><span class="kpi-card-value" id="topSalesKpiCount">0</span><span id="topSalesKpiSourceLabel" style="font-size:11px;color:var(--text-muted);">ทุกช่องทาง</span></div>
           <div class="kpi-card"><span class="kpi-card-title">🔑 ยอดปล่อยรวม</span><span class="kpi-card-value" id="topSalesKpiDelivery">0</span><span style="font-size:11px;color:var(--text-muted);">เดือนคอมที่เลือก</span></div>
           <div class="kpi-card"><span class="kpi-card-title">🏅 อันดับ 1</span><span class="kpi-card-value" id="topSalesKpiLeader" style="font-size:18px;">-</span><span style="font-size:11px;color:var(--text-muted);">เรียงจากยอดปล่อย</span></div>
         </div>
@@ -7710,6 +7712,16 @@ let endIso = "";
   }
 
   let topSalesRows_ = [];
+  let topSalesSources_ = [];
+
+  function syncTopSalesSourceOptions_() {
+    const target = document.getElementById("topSalesSourceFilter");
+    if (!target) return;
+    const current = target.value || "all";
+    const options = ['<option value="all">ทั้งหมด</option>'].concat(topSalesSources_.map(source => '<option value="' + escapeSecurityHtml(source) + '">' + escapeSecurityHtml(source) + '</option>'));
+    target.innerHTML = options.join("");
+    target.value = current === "all" || topSalesSources_.includes(current) ? current : "all";
+  }
 
   function syncTopSalesCommissionOptions_() {
     const target = document.getElementById("topSalesCommissionMonth");
@@ -7739,16 +7751,21 @@ let endIso = "";
     const token = sessionStorage.getItem("ps_auth_token") || "";
     syncTopSalesCommissionOptions_();
     const commissionMonth = document.getElementById("topSalesCommissionMonth")?.value || "";
+    const sourceChannel = document.getElementById("topSalesSourceFilter")?.value || "all";
+    const sourceLabel = document.getElementById("topSalesKpiSourceLabel");
+    if (sourceLabel) sourceLabel.textContent = sourceChannel === "all" ? "ทุกช่องทาง" : sourceChannel;
     const label = document.getElementById("topSalesDateLabel");
     if (label) label.textContent = "เดือนคอม: " + (formatThaiMonthLabel(commissionMonth) || commissionMonth || "-");
     if (!token) { if (body) body.innerHTML = '<tr><td class="empty-row" colspan="4">กรุณาเข้าสู่ระบบก่อนโหลดอันดับเซลล์</td></tr>'; return; }
     if (!commissionMonth) { if (body) body.innerHTML = '<tr><td class="empty-row" colspan="4">กรุณาเลือกเดือนคอม</td></tr>'; return; }
     if (body) body.innerHTML = '<tr><td class="empty-row" colspan="4">⏳ กำลังโหลดอันดับเซลล์...</td></tr>';
     try {
-      const response = await fetch(BOOKING_IMPORT_GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getTopSalesBookingDelivery", token, commissionMonth }), redirect: "follow", cache: "no-store", referrerPolicy: "no-referrer" });
+      const response = await fetch(BOOKING_IMPORT_GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getTopSalesBookingDelivery", token, commissionMonth, sourceChannel }), redirect: "follow", cache: "no-store", referrerPolicy: "no-referrer" });
       const text = await response.text();
       const data = JSON.parse(text);
       if (!data || !data.success) throw new Error(data?.message || "โหลดข้อมูลไม่สำเร็จ");
+      topSalesSources_ = Array.isArray(data.sources) ? data.sources : [];
+      syncTopSalesSourceOptions_();
       topSalesRows_ = Array.isArray(data.rows) ? data.rows : [];
       renderTopSalesTab_();
     } catch (error) {
