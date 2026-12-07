@@ -8156,8 +8156,8 @@ let endIso = "";
       } else if (tabId === "topSalesTab") {
         document.querySelectorAll(".tab-btn")[11].classList.add("active");
         document.getElementById("topSalesTab").classList.add("active");
-        if (mainToolbar) mainToolbar.style.display = "flex";
-        if (statusBar) statusBar.style.display = "flex";
+        if (mainToolbar) mainToolbar.style.display = "none";
+        if (statusBar) statusBar.style.display = "none";
         filterSpan.style.display = "none";
         void refreshTopSalesTab_();
       } else if (tabId === "tiktokTab") {
