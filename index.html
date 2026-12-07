@@ -2605,13 +2605,17 @@ function auditPopupFlow(step, data){
         <div style="background:#0f172a; padding:16px; border-radius:12px; border:1px solid var(--border-color); margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
           <div>
             <h3 style="margin:0 0 6px; color:var(--text-main); font-size:16px;">🏆 รายชื่อ Top เซลล์</h3>
-            <div id="topSalesDateLabel" style="font-size:12px; color:var(--text-muted);">ช่วงวันที่: -</div>
+            <div id="topSalesDateLabel" style="font-size:12px; color:var(--text-muted);">เดือนคอม: -</div>
           </div>
-          <button class="btn-success" type="button" onclick="refreshTopSalesTab_()">🔄 รีเฟรชอันดับ</button>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label for="topSalesCommissionMonth" style="font-size:12px;color:var(--text-muted);font-weight:700;">🏷️ เดือนคอม</label>
+            <select id="topSalesCommissionMonth" onchange="refreshTopSalesTab_()" style="min-width:150px;padding:8px 10px;font-weight:700;color:#34d399;background:#0f172a;border:1px solid var(--border-color);border-radius:8px;"></select>
+            <button class="btn-success" type="button" onclick="refreshTopSalesTab_()">🔄 รีเฟรชอันดับ</button>
+          </div>
         </div>
         <div class="kpi-grid">
           <div class="kpi-card"><span class="kpi-card-title">👤 เซลล์ที่มีผลงาน</span><span class="kpi-card-value" id="topSalesKpiCount">0</span><span style="font-size:11px;color:var(--text-muted);">นับเฉพาะเพจบริษัท</span></div>
-          <div class="kpi-card"><span class="kpi-card-title">🔑 ยอดปล่อยรวม</span><span class="kpi-card-value" id="topSalesKpiDelivery">0</span><span style="font-size:11px;color:var(--text-muted);">วันที่ปล่อยและเดือนคอม</span></div>
+          <div class="kpi-card"><span class="kpi-card-title">🔑 ยอดปล่อยรวม</span><span class="kpi-card-value" id="topSalesKpiDelivery">0</span><span style="font-size:11px;color:var(--text-muted);">เดือนคอมที่เลือก</span></div>
           <div class="kpi-card"><span class="kpi-card-title">🏅 อันดับ 1</span><span class="kpi-card-value" id="topSalesKpiLeader" style="font-size:18px;">-</span><span style="font-size:11px;color:var(--text-muted);">เรียงจากยอดปล่อย</span></div>
         </div>
         <div class="table-responsive" style="max-height:none; overflow-y:visible;">
@@ -2621,7 +2625,7 @@ function auditPopupFlow(step, data){
           </table>
         </div>
         <div style="margin-top:12px; padding:10px 12px; border:1px solid var(--border-color); border-radius:10px; background:#0f172a; color:var(--text-muted); font-size:11px; line-height:1.6;">
-          ℹ️ จัดอันดับจากยอดปล่อยเท่านั้น โดยใช้วันที่ปล่อยและกรองเดือนคอมในช่วงวันที่เลือก
+          ℹ️ จัดอันดับจากยอดปล่อยของเพจบริษัทตามเดือนคอมที่เลือก
         </div>
       </div>
 
@@ -7707,16 +7711,41 @@ let endIso = "";
 
   let topSalesRows_ = [];
 
+  function syncTopSalesCommissionOptions_() {
+    const target = document.getElementById("topSalesCommissionMonth");
+    const source = document.getElementById("commissionMonthSelect");
+    if (!target) return;
+    const current = target.value;
+    const options = Array.from(source?.options || []).filter(option => /^\d{4}-\d{2}$/.test(option.value));
+    if (options.length) {
+      target.innerHTML = options.map(option => '<option value="' + escapeSecurityHtml(option.value) + '">' + escapeSecurityHtml(option.textContent || formatThaiMonthLabel(option.value)) + '</option>').join("");
+      const preferred = current || source?.value || options[0].value;
+      target.value = options.some(option => option.value === preferred) ? preferred : options[0].value;
+      return;
+    }
+    const today = getLocalTodayIso_();
+    const anchor = new Date(today + "T12:00:00");
+    const months = [];
+    for (let offset = 0; offset < 36; offset++) {
+      const date = new Date(anchor.getFullYear(), anchor.getMonth() - offset, 1);
+      months.push(date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0"));
+    }
+    target.innerHTML = months.map(month => '<option value="' + month + '">' + escapeSecurityHtml(formatThaiMonthLabel(month)) + '</option>').join("");
+    target.value = months.includes(current) ? current : months[0];
+  }
+
   async function refreshTopSalesTab_() {
     const body = document.getElementById("topSalesTableBody");
     const token = sessionStorage.getItem("ps_auth_token") || "";
-    const range = getMainDateRange();
+    syncTopSalesCommissionOptions_();
+    const commissionMonth = document.getElementById("topSalesCommissionMonth")?.value || "";
     const label = document.getElementById("topSalesDateLabel");
-    if (label) label.textContent = `ช่วงวันที่: ${formatDisplayDateTH(range.start)} - ${formatDisplayDateTH(range.end)}`;
+    if (label) label.textContent = "เดือนคอม: " + (formatThaiMonthLabel(commissionMonth) || commissionMonth || "-");
     if (!token) { if (body) body.innerHTML = '<tr><td class="empty-row" colspan="4">กรุณาเข้าสู่ระบบก่อนโหลดอันดับเซลล์</td></tr>'; return; }
+    if (!commissionMonth) { if (body) body.innerHTML = '<tr><td class="empty-row" colspan="4">กรุณาเลือกเดือนคอม</td></tr>'; return; }
     if (body) body.innerHTML = '<tr><td class="empty-row" colspan="4">⏳ กำลังโหลดอันดับเซลล์...</td></tr>';
     try {
-      const response = await fetch(BOOKING_IMPORT_GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getTopSalesBookingDelivery", token, startDate: range.start, endDate: range.end }), redirect: "follow", cache: "no-store", referrerPolicy: "no-referrer" });
+      const response = await fetch(BOOKING_IMPORT_GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "getTopSalesBookingDelivery", token, commissionMonth }), redirect: "follow", cache: "no-store", referrerPolicy: "no-referrer" });
       const text = await response.text();
       const data = JSON.parse(text);
       if (!data || !data.success) throw new Error(data?.message || "โหลดข้อมูลไม่สำเร็จ");
