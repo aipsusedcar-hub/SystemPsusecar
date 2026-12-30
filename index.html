@@ -2176,9 +2176,9 @@ function auditPopupFlow(step, data){
       <div class="toolbar" id="mainToolbar">
         <span id="dateFilterWrapper" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <label style="font-weight: 600; font-size: 13px;">วันที่:</label>
-          <input type="text" id="dateFilter" value="2026-09-03" placeholder="ว/ด/ป" title="พิมพ์วันที่ เช่น 02/12/26" aria-label="วันที่เริ่มต้น" style="width: 125px;" onfocus="this.dataset.previousValue=this.value" oninput="this.setCustomValidity('')" onchange="commitTypedMainDate_(this, 'start')" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
+          <input type="date" id="dateFilter" value="2026-09-03" onchange="handleMainDateRangeChange('start')">
           <label style="font-weight: 600; font-size: 13px;">ถึง:</label>
-          <input type="text" id="dateEndFilter" value="2026-09-03" placeholder="ว/ด/ป" title="พิมพ์วันที่ เช่น 02/12/26" aria-label="วันที่สิ้นสุด" style="width: 125px;" onfocus="this.dataset.previousValue=this.value" oninput="this.setCustomValidity('')" onchange="commitTypedMainDate_(this, 'end')" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
+          <input type="date" id="dateEndFilter" value="2026-09-03" onchange="handleMainDateRangeChange('end')">
         </span>
 
         <span id="branchFilters" style="display: none; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -8974,20 +8974,6 @@ let endIso = "";
 
     select.value = nextMonthKey;
     return true;
-  }
-
-  function commitTypedMainDate_(input, changed) {
-    const iso = normalizeDateToISO(input.value);
-    if (!iso) {
-      input.setCustomValidity("กรุณากรอกวันที่ให้ถูกต้อง เช่น 02/12/26");
-      input.reportValidity();
-      input.value = input.dataset.previousValue || "";
-      input.setCustomValidity("");
-      return;
-    }
-    input.value = iso;
-    input.dataset.previousValue = iso;
-    handleMainDateRangeChange(changed);
   }
 
   function handleMainDateRangeChange(changed) {
