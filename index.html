@@ -2176,9 +2176,9 @@ function auditPopupFlow(step, data){
       <div class="toolbar" id="mainToolbar">
         <span id="dateFilterWrapper" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <label style="font-weight: 600; font-size: 13px;">วันที่:</label>
-          <input type="date" id="dateFilter" value="2026-09-03" onchange="handleMainDateRangeChange('start')">
+          <input type="text" id="dateFilter" value="2026-09-03" placeholder="ว/ด/ป" title="พิมพ์วันที่ เช่น 02/12/26" aria-label="วันที่เริ่มต้น" style="width: 125px;" onfocus="this.dataset.previousValue=this.value" oninput="this.setCustomValidity('')" onchange="commitTypedMainDate_(this, 'start')" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
           <label style="font-weight: 600; font-size: 13px;">ถึง:</label>
-          <input type="date" id="dateEndFilter" value="2026-09-03" onchange="handleMainDateRangeChange('end')">
+          <input type="text" id="dateEndFilter" value="2026-09-03" placeholder="ว/ด/ป" title="พิมพ์วันที่ เช่น 02/12/26" aria-label="วันที่สิ้นสุด" style="width: 125px;" onfocus="this.dataset.previousValue=this.value" oninput="this.setCustomValidity('')" onchange="commitTypedMainDate_(this, 'end')" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">
         </span>
 
         <span id="branchFilters" style="display: none; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -5425,43 +5425,66 @@ let endIso = "";
   }
 
   function normalizeDateToISO(raw) {
-    if (!raw) return "";
-    const str = raw.toString().trim();
+    if (raw === null || raw === undefined || raw === "") return "";
+    if (raw instanceof Date) {
+      if (Number.isNaN(raw.getTime())) return "";
+      return `${raw.getFullYear()}-${String(raw.getMonth() + 1).padStart(2, "0")}-${String(raw.getDate()).padStart(2, "0")}`;
+    }
+    const str = String(raw).trim()
+      .replace(/[๐-๙]/g, digit => String(digit.charCodeAt(0) - 0x0E50))
+      .replace(/\s*(?:พ\.?ศ\.?|ค\.?ศ\.?)\s*/g, " ")
+      .trim();
     // บางชีทบันทึกปี พ.ศ. เป็น YYYY-MM-DD (เช่น 2569-10-01)
     // ขณะที่ตัวกรองหน้า "สรุปผลรายสาขา" ใช้ ค.ศ. จึงปรับให้เป็นฐานเดียวกัน
     // ก่อนเปรียบเทียบ โดยยังรองรับข้อมูล ค.ศ. เดิมตามปกติ
     const normalizeCalendarYear = year => {
       const numericYear = Number(year);
+      if (numericYear < 100) {
+        // Two-digit years: 00–49 are CE, 50–99 are abbreviated Thai BE.
+        return numericYear < 50 ? 2000 + numericYear : 2500 + numericYear - 543;
+      }
       return numericYear >= 2400 && numericYear <= 2800
         ? numericYear - 543
         : numericYear;
+    };
+    const makeISO = (year, month, day) => {
+      const y = normalizeCalendarYear(year), m = Number(month), d = Number(day);
+      if (y < 1000 || y > 9999 || m < 1 || m > 12 || d < 1 || d > 31) return "";
+      const date = new Date(y, m - 1, d);
+      if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return "";
+      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     };
 
     // Source of truth จากไฟล์ต้นทาง — ดึง YYYY-MM-DD ตรง ๆ ไม่แปลง timezone
     const isoMatch = str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
     if (isoMatch) {
-      return `${normalizeCalendarYear(isoMatch[1])}-${String(isoMatch[2]).padStart(2, '0')}-${String(isoMatch[3]).padStart(2, '0')}`;
+      return makeISO(isoMatch[1], isoMatch[2], isoMatch[3]);
     }
 
     // Google Visualization raw Date(year, monthIndex, day, ...)
-    const gvizDate = str.match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})/);
+    const gvizDate = str.match(/^Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})/);
     if (gvizDate) {
-      return `${normalizeCalendarYear(gvizDate[1])}-${String(Number(gvizDate[2]) + 1).padStart(2, '0')}-${String(gvizDate[3]).padStart(2, '0')}`;
+      return makeISO(gvizDate[1], Number(gvizDate[2]) + 1, gvizDate[3]);
     }
     
-    const dmyMatch = str.match(/^(\d{1,2})[-\/\.](\d{1,2})[-\/\.](\d{2,4})/);
+    const dmyMatch = str.match(/^(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{4}|\d{2})(?=$|\s|T)/);
     if (dmyMatch) {
-      let d = parseInt(dmyMatch[1], 10);
-      let m = parseInt(dmyMatch[2], 10);
-      let y = parseInt(dmyMatch[3], 10);
-      if (y >= 2400 && y <= 2800) y -= 543;
-      // ปีสองหลัก 69 คือ พ.ศ. 2569 (ค.ศ. 2026) ในชีทของระบบนี้
-      // ส่วน 26 ยังคงเป็น ค.ศ. 2026 ตามเดิม
-      else if (y === 69) y = 2026;
-      else if (y < 100) y += 2000;
-      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      return makeISO(dmyMatch[3], dmyMatch[2], dmyMatch[1]);
     }
 
+    const thaiMonths = [
+      ["ม.ค.", "มกราคม"], ["ก.พ.", "กุมภาพันธ์"], ["มี.ค.", "มีนาคม"],
+      ["เม.ย.", "เมษายน"], ["พ.ค.", "พฤษภาคม"], ["มิ.ย.", "มิถุนายน"],
+      ["ก.ค.", "กรกฎาคม"], ["ส.ค.", "สิงหาคม"], ["ก.ย.", "กันยายน"],
+      ["ต.ค.", "ตุลาคม"], ["พ.ย.", "พฤศจิกายน"], ["ธ.ค.", "ธันวาคม"]
+    ];
+    const thaiDate = str.match(/^(\d{1,2})\s*(\S+?)\s*(\d{4}|\d{2})(?=$|\s)/);
+    if (thaiDate) {
+      const monthIndex = thaiMonths.findIndex(names => names.includes(thaiDate[2]));
+      if (monthIndex >= 0) return makeISO(thaiDate[3], monthIndex + 1, thaiDate[1]);
+    }
+    // Avoid interpreting arbitrary numbers or invalid numeric dates as dates.
+    if (!/[a-zA-Z]{3}/.test(str)) return "";
     const d = new Date(str);
     if (!isNaN(d.getTime())) {
       const y = d.getFullYear();
@@ -8932,6 +8955,20 @@ let endIso = "";
 
     select.value = nextMonthKey;
     return true;
+  }
+
+  function commitTypedMainDate_(input, changed) {
+    const iso = normalizeDateToISO(input.value);
+    if (!iso) {
+      input.setCustomValidity("กรุณากรอกวันที่ให้ถูกต้อง เช่น 02/12/26");
+      input.reportValidity();
+      input.value = input.dataset.previousValue || "";
+      input.setCustomValidity("");
+      return;
+    }
+    input.value = iso;
+    input.dataset.previousValue = iso;
+    handleMainDateRangeChange(changed);
   }
 
   function handleMainDateRangeChange(changed) {
