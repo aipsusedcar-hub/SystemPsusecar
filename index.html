@@ -8853,7 +8853,26 @@ let endIso = "";
         return { name: cfg.name, rows: [], cols: [] };
       }
       const branchUrl = `https://docs.google.com/spreadsheets/d/${cfg.id}/gviz/tq?gid=${cfg.gid}&headers=1`;
-      const res = await fetchJsonp(branchUrl, `cb_branch_${idx}`);
+      let res;
+      if (cfg.name === "อุดรธานี") {
+        // Preserve manually entered text dates in mixed-type columns.
+        try {
+          const csvUrl = `https://docs.google.com/spreadsheets/d/${cfg.id}/export?format=csv&gid=${cfg.gid}`;
+          const response = await fetch(csvUrl, { cache: "no-store" });
+          if (!response.ok || !response.headers.get("content-type")?.includes("csv")) throw new Error("CSV unavailable");
+          const workbook = XLSX.read(await response.text(), { type: "string", raw: true, FS: "," });
+          const csvRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: "" });
+          const headerIndex = csvRows.findIndex(row => row.some(cell => String(cell).replace(/\s/g, "") === "วัน/เดือน/ปี"));
+          if (headerIndex < 0) throw new Error("CSV header missing");
+          const headers = csvRows[headerIndex];
+          const rows = csvRows.slice(headerIndex + 1);
+          res = { ok: true, cols: headers.map(label => ({ label })), rows: rows.map(row => ({ c: row.map(v => ({ v })) })) };
+        } catch {
+          res = { ok: false };
+        }
+      } else {
+        res = await fetchJsonp(branchUrl, `cb_branch_${idx}`);
+      }
       if (!res.ok) {
         branchDataErrors[cfg.name] = "อ่านชีทไม่สำเร็จ";
         completedCount++;
