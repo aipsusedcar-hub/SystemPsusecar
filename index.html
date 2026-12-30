@@ -2176,9 +2176,9 @@ function auditPopupFlow(step, data){
       <div class="toolbar" id="mainToolbar">
         <span id="dateFilterWrapper" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <label style="font-weight: 600; font-size: 13px;">วันที่:</label>
-          <input type="date" id="dateFilter" value="2026-09-03" onchange="handleMainDateRangeChange('start')">
+          <input type="date" id="dateFilter" value="2026-09-03" onchange="handleMainDateRangeChange('start')" onclick="try{this.showPicker?.()}catch(e){}" title="คลิกเพื่อเปิดปฏิทิน">
           <label style="font-weight: 600; font-size: 13px;">ถึง:</label>
-          <input type="date" id="dateEndFilter" value="2026-09-03" onchange="handleMainDateRangeChange('end')">
+          <input type="date" id="dateEndFilter" value="2026-09-03" onchange="handleMainDateRangeChange('end')" onclick="try{this.showPicker?.()}catch(e){}" title="คลิกเพื่อเปิดปฏิทิน">
         </span>
 
         <span id="branchFilters" style="display: none; gap: 8px; align-items: center; flex-wrap: wrap;">
