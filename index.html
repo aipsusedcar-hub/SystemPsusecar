@@ -8692,32 +8692,6 @@ let endIso = "";
     }
   }
 
-  async function fetchSheetCsv_(id, gid) {
-    const url = `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`;
-    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20000) });
-    if (!response.ok || !response.headers.get("content-type")?.includes("csv")) throw new Error("CSV unavailable");
-    const workbook = XLSX.read(await response.text(), { type: "string", raw: true, FS: "," });
-    const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: "" });
-    const headerIndex = rows.findIndex((row, index) => index < 20 &&
-      row.some(cell => /วัน.*เดือน.*ปี|^วันที่$|^date$/i.test(String(cell).replace(/\s/g, ""))) &&
-      row.some(cell => /สาขา|เบอร์|ไอดี|phone|line/i.test(String(cell))));
-    if (headerIndex < 0) throw new Error("CSV header missing");
-    return {
-      ok: true,
-      cols: rows[headerIndex].map(label => ({ label: String(label) })),
-      rows: rows.slice(headerIndex + 1).map(row => ({ c: row.map(v => ({ v })) }))
-    };
-  }
-
-  async function fetchDashboardSheet_(id, gid, callbackName) {
-    try {
-      return await fetchSheetCsv_(id, gid);
-    } catch (error) {
-      console.warn("CSV unavailable; falling back to GViz", error);
-      return fetchJsonp(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?gid=${gid}&headers=1`, callbackName);
-    }
-  }
-
   function fetchJsonp(url, callbackName) {
     return new Promise((resolve) => {
       const script = document.createElement("script");
@@ -8841,7 +8815,7 @@ let endIso = "";
 
     const mainUrl = `https://docs.google.com/spreadsheets/d/${MAIN_SHEET_ID}/gviz/tq?gid=${mainCfg.gid}`;
     updateProgress(20, "⏳ กำลังดึงข้อมูลจากชีทกลาง...");
-    const mainRes = await fetchDashboardSheet_(MAIN_SHEET_ID, mainCfg.gid, "cb_main");
+    const mainRes = await fetchJsonp(mainUrl, "cb_main");
 
     if (!mainRes.ok) {
       updateProgress(100, "❌ ไม่สามารถเชื่อมต่อชีทกลางได้");
@@ -8878,7 +8852,27 @@ let endIso = "";
         updateProgress(currentPct, `📂 กำลังโหลดข้อมูลสาขา (${completedCount}/${totalBranches}): ${cfg.name}`);
         return { name: cfg.name, rows: [], cols: [] };
       }
-      const res = await fetchDashboardSheet_(cfg.id, cfg.gid, `cb_branch_${idx}`);
+      const branchUrl = `https://docs.google.com/spreadsheets/d/${cfg.id}/gviz/tq?gid=${cfg.gid}&headers=1`;
+      let res;
+      if (cfg.name === "อุดรธานี") {
+        // Preserve manually entered text dates in mixed-type columns.
+        try {
+          const csvUrl = `https://docs.google.com/spreadsheets/d/${cfg.id}/export?format=csv&gid=${cfg.gid}`;
+          const response = await fetch(csvUrl, { cache: "no-store" });
+          if (!response.ok || !response.headers.get("content-type")?.includes("csv")) throw new Error("CSV unavailable");
+          const workbook = XLSX.read(await response.text(), { type: "string", raw: true, FS: "," });
+          const csvRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: "" });
+          const headerIndex = csvRows.findIndex(row => row.some(cell => String(cell).replace(/\s/g, "") === "วัน/เดือน/ปี"));
+          if (headerIndex < 0) throw new Error("CSV header missing");
+          const headers = csvRows[headerIndex];
+          const rows = csvRows.slice(headerIndex + 1);
+          res = { ok: true, cols: headers.map(label => ({ label })), rows: rows.map(row => ({ c: row.map(v => ({ v })) })) };
+        } catch {
+          res = { ok: false };
+        }
+      } else {
+        res = await fetchJsonp(branchUrl, `cb_branch_${idx}`);
+      }
       if (!res.ok) {
         branchDataErrors[cfg.name] = "อ่านชีทไม่สำเร็จ";
         completedCount++;
